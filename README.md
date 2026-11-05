@@ -1,2 +1,2 @@
 # CYB334FinalProject
-Miami Ohio CYB 334 Fall 2026 Final Project: Design and implementation of a network security tool using an isolated lab environment. Features network traffic generation, intrusion detection, automated response, and security analysis using Python, Scapy, Snort3, and Mininet.
+Miami University CYB 334 Fall 2026 Final Project: Design and implementation of a network security tool using an isolated lab environment. Features network traffic generation, intrusion detection, automated response, and security analysis using Python, Scapy, Snort3, and Mininet.
