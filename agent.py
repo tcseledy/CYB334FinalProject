@@ -2,7 +2,7 @@
 TO DO
 1. incorporate ollama
 
-2. attack agent (may not need ollama for this since only one agent has
+2. attack agent add scapy? (may not need ollama for this since only one agent has
 to make a descions, per "At least one agent must demonstrably make 
 a decision based on prior output (not a hardcoded sequence) — 
 this is what makes it “agentic.”" on the rubric)
@@ -135,7 +135,7 @@ def main():
         scan_results = attacker.recon()
         time.sleep(1)
 
-        info('*** Demo complete. Check agent_execution.log for full decision audit trail.\n')
+        print("====Demo Complete, Ending the pipeline====")
 
     finally:
         # shut down the server
