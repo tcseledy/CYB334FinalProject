@@ -168,7 +168,7 @@ class AttackAgent:
             f"{output}\n"
             "Analyze these scan results, you have two tools avaible for further use.\n"
             "1. Nmap commands for example use 'nmap -Pn -sT -n -p <port> 10.0.0.2'. No matter what nmap command you come up with it must INCLUDE a -n. DO NOT append any numbers to the -n. You are free to chose any open port in the output."
-            "2. Scapy raw packet probes for example use SCAPY_PROBE:80 to send a custom SYN packet to port 80 \n"
+            "2. Scapy raw packet probes for example use SCAPY_PROBE:80 to send a custom SYN packet to an open port. Please place equal priority on scapy \n"
             "Decide what action to take next"
             "If you want to use scapy to probe an open port output 'SCAPY_PROBE:<port>'."
             "Otherwise, output your chosen Linux command starting with 'COMMAND: '."
@@ -192,8 +192,7 @@ class AttackAgent:
                     portStr = cleaned.split(":")[-1].strip()
                     port = int(portStr)
                     print(f"\n[Attack Agent] Llama decided to use Scapy to probe port {port}.")
-                    self.synProbe(port)
-                    return
+                    return self.synProbe(port)
                 
                 # returns a bad response
                 except ValueError:
@@ -211,16 +210,15 @@ class AttackAgent:
         # run the custom command as long as it is valid
         if action and self.target_ip in action:
             print(f"\n[Attack Agent] Executing Llama's chosen command: {action}")
-            self.runCommand(action)
-            return
+            return self.runCommand(action)
 
         # Testing fallback if parsing fails
         if "80/tcp open" in output:
             print("Testing fallback, Port 80 open detected. Scapy SYN probe on port 80.")
-            self.synProbe(80)
+            return self.synProbe(80)
         else:
             print("Testing fallback, running standard version scan.")
-            self.runCommand(f"nmap -Pn -sV -p 1-1024 {self.target_ip}")
+            return self.runCommand(f"nmap -Pn -sV -p 1-1024 {self.target_ip}")
 
 def main():
     # this has to be done in sudo or mininet wont run
