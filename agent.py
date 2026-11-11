@@ -48,6 +48,8 @@ import sys
 import time
 import requests
 
+import dotenv
+
 # Ollama configs to be implemented
 # localhost points to loopback
 OLLAMA_URL = "http://localhost:11434/api/generate"
