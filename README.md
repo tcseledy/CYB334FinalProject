@@ -262,7 +262,7 @@ The defender uses the same centralized LLM communication module as the attacker.
 
 Its defensive capabilities are being expanded as development continues.
 
-## `agentLogging.py` - Agent Logging
+### `agentLogging.py` - Agent Logging
 This contains the instructions for how agents will log their actions. It will log to a file name agentActions.log, this can be changed in the python file if you desire another name.
 
 ## How the System Works
