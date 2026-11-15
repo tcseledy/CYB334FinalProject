@@ -1,4 +1,18 @@
+# Protect API credentials
 .env
+
+# Python virtual environments
 .venv/
+venv/
+
+# Python cache files
 __pycache__/
 *.pyc
+
+# Generated logs
+logs/
+*.log
+
+# Packet captures
+*.pcap
+*.pcapng
