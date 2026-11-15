@@ -36,6 +36,9 @@ from mininet.topo import Topo
 from agents.attacker import AttackAgent
 from agents.defender import DefenseAgent
 
+from agentLogging import AuditLogger
+agentLog = AuditLogger("agentActions.log")
+
 # Load environment variables before reading configuration.
 load_dotenv(".env")
 
@@ -44,15 +47,11 @@ LOGGER = logging.getLogger(__name__)
 
 # Maximum duration of the demonstration in seconds.
 # Defaults to 60 seconds if not specified in .env.
-RUN_SECONDS = int(
-    os.getenv("LAB_RUN_SECONDS", "60")
-)
+RUN_SECONDS = int(os.getenv("LAB_RUN_SECONDS", "60"))
 
 # Delay between completed agent execution cycles.
 # This helps reduce repeated OpenRouter API requests.
-AGENT_INTERVAL = float(
-    os.getenv("AGENT_INTERVAL_SECONDS", "5")
-)
+AGENT_INTERVAL = float(os.getenv("AGENT_INTERVAL_SECONDS", "5"))
 
 class Network(Topo):
     """
@@ -88,29 +87,17 @@ class Network(Topo):
         s2 = self.addSwitch("s2")
 
         # Create the primary attacker host.
-        self.addHost(
-            "h1",
-            ip="10.0.0.1/24"
-        )
+        self.addHost("h1", ip="10.0.0.1/24")
 
         # Create the target host.
         # HTTP services will run on this machine.
-        self.addHost(
-            "h2",
-            ip="10.0.0.2/24"
-        )
+        self.addHost("h2", ip="10.0.0.2/24")
 
         # Create an observer or additional test host.
-        self.addHost(
-            "h3",
-            ip="10.0.0.3/24"
-        )
+        self.addHost("h3", ip="10.0.0.3/24")
 
         # Create a secondary host on the other switch.
-        self.addHost(
-            "h4",
-            ip="10.0.0.4/24"
-        )
+        self.addHost("h4", ip="10.0.0.4/24")
 
         # Connect the primary hosts to switch s1.
         for host in ("h1", "h2", "h3"):
@@ -147,10 +134,7 @@ def run_agent(name, agent, stop_event):
     while not stop_event.is_set():
         try:
             # Record which agent is beginning its cycle.
-            LOGGER.info(
-                "Starting %s agent execution",
-                name
-            )
+            LOGGER.info("Starting %s agent execution", name)
 
             # Execute the agent's existing logic.
             # This may include LLM requests, reconnaissance,
@@ -158,18 +142,12 @@ def run_agent(name, agent, stop_event):
             agent.executeLoop()
 
             # Record successful completion of the cycle.
-            LOGGER.info(
-                "%s agent cycle completed",
-                name
-            )
+            LOGGER.info("%s agent cycle completed", name)
 
         except Exception:
             # Record the exception and its traceback.
             # Signal the other worker to stop as well.
-            LOGGER.exception(
-                "%s agent encountered an error",
-                name
-            )
+            LOGGER.exception("%s agent encountered an error", name)
 
             stop_event.set()
             return
@@ -204,9 +182,7 @@ def main():
 
     # Reject invalid execution settings.
     if RUN_SECONDS <= 0 or AGENT_INTERVAL <= 0:
-        sys.exit(
-            "Execution intervals must be positive."
-        )
+        sys.exit("Execution intervals must be positive.")
 
     # Configure logging for the entire application.
     # Events include timestamps and severity levels.
@@ -215,7 +191,11 @@ def main():
         format=(
             "%(asctime)s %(levelname)s "
             "%(threadName)s %(message)s"
-        )
+        ),
+        handlers=[
+            logging.FileHandler("labExecution.log"),
+            logging.StreamHandler(sys.stdout) 
+        ]
     )
 
     # Construct the Mininet network.
@@ -238,9 +218,7 @@ def main():
     servers = []
 
     try:
-        LOGGER.info(
-            "Starting isolated Mininet network"
-        )
+        LOGGER.info("Starting isolated Mininet network")
 
         # Start switches, links, and virtual hosts.
         net.start()
@@ -255,9 +233,7 @@ def main():
             )
 
         # Retrieve the attacker and target hosts.
-        attacker_host, target_host = net.get(
-            "h1", "h2"
-        )
+        attacker_host, target_host = net.get("h1", "h2")
 
         # Start three HTTP servers on the target host.
         # Open ports provide services for reconnaissance.
@@ -276,46 +252,31 @@ def main():
             try:
                 # The last output line should contain
                 # the background server's process ID.
-                pid = int(
-                    pid_text.splitlines()[-1]
-                )
+                pid = int(pid_text.splitlines()[-1])
 
-                servers.append(
-                    (target_host, pid)
-                )
+                servers.append((target_host, pid))
 
-                LOGGER.info(
-                    "Started HTTP server on port %s",
-                    port
-                )
+                LOGGER.info("Started HTTP server on port %s", port)
 
             except (ValueError, IndexError):
                 # Log unexpected process output.
-                LOGGER.warning(
-                    "Could not capture PID for port %s",
-                    port
-                )
+                LOGGER.warning("Could not capture PID for port %s", port)
 
         # Allow the HTTP servers time to initialize.
         # This reduces the chance of scanning ports
         # before their services are ready.
         time.sleep(2)
 
-        LOGGER.info(
-            "Initializing attacker and defender agents"
-        )
+        LOGGER.info("Initializing attacker and defender agents")
 
         # Create the attacker agent on h1.
         # Its initial target is the HTTP server on h2.
-        attacker = AttackAgent(
-            attacker_host,
-            target_ip="10.0.0.2"
-        )
+        attacker = AttackAgent(attacker_host, target_ip="10.0.0.2", logger=agentLog)
 
         # Create the defender agent.
         # IMPORTANT: Confirm this constructor matches
         # the actual agents/defender.py implementation.
-        defender = DefenseAgent(target_host)
+        defender = DefenseAgent(target_host, logger=agentLog)
 
         # Start each agent in its own thread.
         # Both agents can perform work concurrently.
@@ -326,11 +287,7 @@ def main():
 
             thread = threading.Thread(
                 target=run_agent,
-                args=(
-                    name,
-                    agent,
-                    stop_event
-                ),
+                args=(name, agent,stop_event),
                 name=name,
                 daemon=True
             )
@@ -341,9 +298,7 @@ def main():
             # Save the thread for shutdown handling.
             threads.append(thread)
 
-        LOGGER.info(
-            "Both agents started successfully"
-        )
+        LOGGER.info("Both agents started successfully")
 
         # Allow the demonstration to run for the
         # configured duration, unless a worker fails.
@@ -351,15 +306,11 @@ def main():
 
     except KeyboardInterrupt:
         # Handle Ctrl+C from the terminal.
-        LOGGER.info(
-            "Keyboard interrupt received"
-        )
+        LOGGER.info("Keyboard interrupt received")
 
     finally:
         # Always attempt cleanup, including after errors.
-        LOGGER.info(
-            "Beginning lab shutdown"
-        )
+        LOGGER.info("Beginning lab shutdown")
 
         # Tell both worker threads to stop.
         stop_event.set()
@@ -374,23 +325,17 @@ def main():
             thread.is_alive()
             for thread in threads
         ):
-            LOGGER.warning(
-                "One or more agents are still running"
-            )
+            LOGGER.warning("One or more agents are still running")
 
         # Stop only the HTTP processes tracked earlier.
         for host, pid in servers:
-            host.cmd(
-                f"kill {pid} 2>/dev/null || true"
-            )
+            host.cmd(f"kill {pid} 2>/dev/null || true")
 
         # Tear down the virtual network.
         # This removes Mininet hosts, links, and switches.
         net.stop()
 
-        LOGGER.info(
-            "Mininet lab stopped successfully"
-        )
+        LOGGER.info("Mininet lab stopped successfully")
 
 # Only start the lab when this file is executed directly.
 # Importing main.py from another module will not run it.

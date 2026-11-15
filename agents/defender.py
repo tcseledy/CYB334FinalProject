@@ -3,9 +3,10 @@ import luna, threading
 # Our defense/monitoring agent. Ain't he a charmer?
 class DefenseAgent:
     # Set defensive commands to run from the passed host and watches the passed ip.
-    def __init__(self, host, target_ip="10.0.0.1"):
+    def __init__(self, host, target_ip="10.0.0.1", logger=None):
             self.host = host
             self.target_ip = target_ip
+            self.logger = logger
     
     # Allows the ai to actually run commands.
     def runCommand(self, cmd):
@@ -29,6 +30,9 @@ class DefenseAgent:
         print(f"[Defense Agent] Tool Call -> Executing: {cmd}")
 
         result = self.host.cmd(cmd)
+
+        self.logger.logEvent("DefenseAgent", "capture", f"Captured {count} packets. Output snippet: {result[:100]}")
+
         print(f"[Defense Agent] Tool Output:\n{result}")
 
         return result
@@ -43,7 +47,9 @@ class DefenseAgent:
         # -j DROP just drops the packets without sending anything back.
 
         cmd = f"iptables -A INPUT -s {ip} -j DROP"
-        return self.runCommand(cmd)
+        result = self.runCommand(cmd)
+        self.logger.logEvent("DefenseAgent", "blockIP", f"Blocked malicious IP: {ip} | Result: {result.strip()}")
+        return result
 
     def blockPort(self, port):
         print(f"\n[Defense Agent] Blocking port {port}")
@@ -58,7 +64,9 @@ class DefenseAgent:
         cmd = f"iptables -A INPUT -p udp --dport {port} -j DROP"
         self.runCommand(cmd)
         cmd = f"iptables -A INPUT -p tcp --dport {port} -j DROP"
-        return self.runCommand(cmd)
+        result =  self.runCommand(cmd)
+        self.logger.logEvent("DefenseAgent", "blockPort", f"Blocked port: {port} | Result: {result.strip()}")
+        return result
 
     def executeLoop(self):
 
@@ -106,6 +114,7 @@ class DefenseAgent:
             parsed = response["content"].split(":")
             command = parsed[0].strip()
             argument = parsed[1].strip()
+            self.logger.logEvent("DefenseAgent", "Decision", f"Luna selected command: {command} with argument: {argument}")
         # If something goes sideways, just return None and spit out the error
         except Exception as e:
             print(f"[Defense Agent] Error splitting argument/command. Error was {e}. Passed response was: {response["content"]}.")
