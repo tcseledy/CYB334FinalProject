@@ -37,7 +37,7 @@ from agents.attacker import AttackAgent
 from agents.defender import DefenseAgent
 
 # Load environment variables before reading configuration.
-load_dotenv()
+load_dotenv(.env)
 
 # Create a logger for events occurring in this module.
 LOGGER = logging.getLogger(__name__)
