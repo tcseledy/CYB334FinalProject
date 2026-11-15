@@ -197,7 +197,7 @@ Snort is not required to understand or test the initial agent architecture, but 
 
 ## System Architecture
 
-The application is organized into four primary Python modules:
+The application is organized into five primary Python modules:
 
 ### `main.py` — Main Controller
 
