@@ -16,3 +16,7 @@ logs/
 # Packet captures
 *.pcap
 *.pcapng
+
+# log files
+agentActions.log
+labExecution.log
