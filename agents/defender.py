@@ -3,7 +3,7 @@ import luna, threading
 # Our defense/monitoring agent. Ain't he a charmer?
 class DefenseAgent:
     # Set defensive commands to run from the passed host and watches the passed ip.
-    def __init__(self, host, target_ip="10.0.0.1", logger=None):
+    def __init__(self, host, target_ip="10.0.0.2", logger=None):
             self.host = host
             self.target_ip = target_ip
             self.logger = logger
@@ -109,6 +109,7 @@ class DefenseAgent:
         try:
             # Preliminary pass check to save time.
             if response["content"][0:4] == "pass":
+                self.logger.logEvent("DefenseAgent", "Pass", "Luna decided to pass.")
                 print("[Defense Agent] Agent chose to pass.")
                 return None
             parsed = response["content"].split(":")
