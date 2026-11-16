@@ -23,6 +23,7 @@ The project combines traditional network security tools with AI-driven decision-
 | iptables | Linux firewall configuration and defensive filtering |
 | Snort 3 | Network intrusion detection and alert generation (planned integration) |
 | OpenRouter | API access to LLMs for agent decision-making |
+| Luna | Our LLM model used for this project |
 | Linux | Execution environment for networking and security tools |
 | Python Threading | Concurrent attacker and defender execution (planned) |
 
