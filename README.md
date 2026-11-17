@@ -390,6 +390,12 @@ The intended main application entry point is:
 python3 main.py
 ```
 
+Use this command to run it in the virtual enviroment
+
+```bash
+sudo .venv/bin/python3 main.py
+```
+
 Depending on the implementation, Mininet operations and packet capture may require elevated Linux privileges.
 
 If root privileges are required, ensure that the correct Python environment and dependencies are available to the process.
