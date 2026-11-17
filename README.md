@@ -123,10 +123,7 @@ source .venv/bin/activate
 Install the Python dependencies:
 
 ```bash
-python3 -m pip install \
-    scapy \
-    requests \
-    python-dotenv
+python3 -m pip install -r requirements.txt
 ```
 
 The Python libraries serve the following purposes:
