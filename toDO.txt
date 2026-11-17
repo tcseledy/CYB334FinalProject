@@ -4,4 +4,3 @@ Things needed to be done
 3. split up defender into monitor and response agents
     a. monitor reads the alerts and passes the information to response agent
     b. response agent suggests a response and classifies the severity of the attack
-4. Please make logging spit out into a folder and then add that folder name to the gitignore thanks twin
