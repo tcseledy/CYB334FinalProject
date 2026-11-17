@@ -111,7 +111,7 @@ If these commands display version information, the corresponding tools are insta
 Create a Python virtual environment:
 
 ```bash
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 ```
 
 Activate the virtual environment:
@@ -123,10 +123,7 @@ source .venv/bin/activate
 Install the Python dependencies:
 
 ```bash
-python3 -m pip install \
-    scapy \
-    requests \
-    python-dotenv
+python3 -m pip install -r requirements.txt
 ```
 
 The Python libraries serve the following purposes:
@@ -392,6 +389,12 @@ The intended main application entry point is:
 
 ```bash
 python3 main.py
+```
+
+Use this command to run it in the virtual enviroment
+
+```bash
+sudo .venv/bin/python3 main.py
 ```
 
 Depending on the implementation, Mininet operations and packet capture may require elevated Linux privileges.
