@@ -161,6 +161,7 @@ Add your API key:
 
 ```env
 OPENROUTER_API_KEY=your_api_key_here
+#OPENROUTER_MODEL=your_ai_model_here
 ```
 
 The `luna.py` module is responsible for loading the API configuration and communicating with OpenRouter.
