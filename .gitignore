@@ -20,3 +20,6 @@ logs/
 # log files
 agentActions.log
 labExecution.log
+
+# Generated agent and Snort logs
+logs/
