@@ -111,7 +111,7 @@ If these commands display version information, the corresponding tools are insta
 Create a Python virtual environment:
 
 ```bash
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 ```
 
 Activate the virtual environment:
