@@ -157,7 +157,7 @@ touch .env
 Add your API key:
 
 ```env
-OPENROUTER_API_KEY=your_api_key_here
+#OPENROUTER_API_KEY=your_api_key_here
 #OPENROUTER_MODEL=your_ai_model_here
 ```
 
