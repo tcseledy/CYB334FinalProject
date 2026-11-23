@@ -62,7 +62,6 @@ sudo apt install -y \
     iptables \
     iproute2 \
     iputils-ping \
-    snort \
     python3 \
     python3-pip \
     python3-venv
@@ -76,11 +75,10 @@ These tools provide the networking functionality required for the virtual labora
 
 **iptables:** Provides firewall rules for blocking or allowing network traffic.
 
-**snort:** Acts as IDS inside the mininet capturing logs
-
 **iproute2:** Provides Linux networking utilities for inspecting interfaces, addresses, and routes.
 
 **Python:** Executes the AI agents and coordinates the application.
+
 
 ### 4. Verify Networking Tool Installation
 
@@ -110,9 +108,26 @@ python3 --version
 
 If these commands display version information, the corresponding tools are installed.
 
-### 5. Clone the Repo
+### 5. Install Snort 3
+
+Snort 3 is intended to provide network intrusion detection capabilities.
+
+Its integration is part of the project's planned defensive functionality.
+
+Installation procedures depend on the Ubuntu version and available packages. Follow the official Snort documentation:
+
+https://www.snort.org/
+
+Once installed, verify it using:
+
 ```bash
-git clone <repository-url>
+snort -V
+```
+
+Snort is not required to understand or test the initial agent architecture, but it will be necessary for the planned intrusion detection features.
+
+### 6. Clone the Repo
+```bash
 git clone https://github.com/tcseledy/CYB334FinalProject
 ```
 
@@ -121,7 +136,7 @@ Now change into the repository directory
 cd ./CYB334FinalProject
 ```
 
-### 6. Install Python Dependencies
+### 7. Install Python Dependencies
 
 Create a Python virtual environment:
 
@@ -155,7 +170,7 @@ python3 -c "import scapy.all; print('Scapy installed successfully')"
 
 **Important:** Some Mininet installations use the system Python interpreter. Ensure that the Python environment executing the agents has access to the required libraries.
 
-### 7. Configure OpenRouter API Access
+### 8. Configure OpenRouter API Access
 
 The project uses OpenRouter to communicate with a Large Language Model.
 
@@ -191,23 +206,6 @@ __pycache__/
 
 The exact environment variable names and model configuration must match the implementation in `luna.py`.
 
-### 8. Install Snort 3
-
-Snort 3 is intended to provide network intrusion detection capabilities.
-
-Its integration is part of the project's planned defensive functionality.
-
-Installation procedures depend on the Ubuntu version and available packages. Follow the official Snort documentation:
-
-https://www.snort.org/
-
-Once installed, verify it using:
-
-```bash
-snort -V
-```
-
-Snort is not required to understand or test the initial agent architecture, but it will be necessary for the planned intrusion detection features.
 
 ### 9. Run Commands
 
