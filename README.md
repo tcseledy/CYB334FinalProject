@@ -106,7 +106,13 @@ python3 --version
 
 If these commands display version information, the corresponding tools are installed.
 
-### 5. Install Python Dependencies
+### 5. Clone the Repo
+```bash
+git clone <repository-url>
+git clone https://github.com/tcseledy/CYB334FinalProject
+```
+
+### 6. Install Python Dependencies
 
 Create a Python virtual environment:
 
@@ -140,7 +146,7 @@ python3 -c "import scapy.all; print('Scapy installed successfully')"
 
 **Important:** Some Mininet installations use the system Python interpreter. Ensure that the Python environment executing the agents has access to the required libraries.
 
-### 6. Configure OpenRouter API Access
+### 7. Configure OpenRouter API Access
 
 The project uses OpenRouter to communicate with a Large Language Model.
 
@@ -176,7 +182,7 @@ __pycache__/
 
 The exact environment variable names and model configuration must match the implementation in `luna.py`.
 
-### 7. Optional: Install Snort 3
+### 8. Install Snort 3
 
 Snort 3 is intended to provide network intrusion detection capabilities.
 
@@ -193,6 +199,18 @@ snort -V
 ```
 
 Snort is not required to understand or test the initial agent architecture, but it will be necessary for the planned intrusion detection features.
+
+### 9. Run Commands
+
+```bash
+python3 main.py
+```
+
+Use this command to run it in the virtual enviroment
+
+```bash
+sudo .venv/bin/python3 main.py
+```
 
 ## System Architecture
 
