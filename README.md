@@ -118,6 +118,38 @@ Installation procedures depend on the Ubuntu version and available packages. Fol
 
 https://www.snort.org/
 
+Some suggested steps to install snort3
+```bash
+sudo apt install -y \
+  build-essential cmake pkg-config git wget curl \
+  libpcap-dev libpcre3-dev libpcre2-dev libdumbnet-dev zlib1g-dev \
+  libluajit-5.1-dev libhwloc-dev libssl-dev libunwind-dev \
+  libfl-dev flex bison libtool autoconf automake libmnl-dev \
+  libtirpc-dev uuid-dev
+```
+
+```bash
+mkdir -p ~/snort-src && cd ~/snort-src
+git clone https://github.com/snort3/libdaq.git
+cd libdaq
+./bootstrap
+./configure
+make -j"$(nproc)"
+sudo make install
+sudo ldconfig
+```
+
+```bash
+cd ~/snort-src
+git clone https://github.com/snort3/snort3.git
+cd snort3
+./configure_cmake.sh --prefix=/usr/local
+cd build
+make -j"$(nproc)"
+sudo make install
+sudo ldconfig
+```
+
 Once installed, verify it using:
 
 ```bash
