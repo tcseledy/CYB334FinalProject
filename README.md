@@ -26,10 +26,9 @@ The project combines traditional network security tools with AI-driven decision-
 | Luna | Our LLM model used for this project |
 | Linux | Execution environment for networking and security tools |
 
-## Prerequisites
+## Prerequisites/Setup
 
 Before running the project, ensure that the required software and dependencies are installed.
-#### Setup
 
 ### 1. Operating System
 
