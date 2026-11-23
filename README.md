@@ -116,6 +116,11 @@ git clone <repository-url>
 git clone https://github.com/tcseledy/CYB334FinalProject
 ```
 
+Now change into the repository directory
+```bash
+cd ./CYB334FinalProject
+```
+
 ### 6. Install Python Dependencies
 
 Create a Python virtual environment:
