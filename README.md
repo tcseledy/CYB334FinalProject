@@ -25,11 +25,11 @@ The project combines traditional network security tools with AI-driven decision-
 | OpenRouter | API access to LLMs for agent decision-making |
 | Luna | Our LLM model used for this project |
 | Linux | Execution environment for networking and security tools |
-| Python Threading | Concurrent attacker and defender execution (planned) |
 
 ## Prerequisites
 
 Before running the project, ensure that the required software and dependencies are installed.
+#### Setup
 
 ### 1. Operating System
 
@@ -40,6 +40,8 @@ Linux is required because Mininet uses Linux network namespaces and virtual netw
 If using macOS or Windows, run the project inside a compatible Linux virtual machine.
 
 **Note:** Mininet should be installed and executed inside the Linux environment rather than directly on macOS or Windows.
+
+MUST BE RAN IN A LINUX ENVIROMENT (mininet and iptables are linux native, requiring a linux kernel, and do not work on Windows)
 
 ### 2. Update System Packages
 
@@ -61,6 +63,7 @@ sudo apt install -y \
     iptables \
     iproute2 \
     iputils-ping \
+    snort \
     python3 \
     python3-pip \
     python3-venv
@@ -73,6 +76,8 @@ These tools provide the networking functionality required for the virtual labora
 **tcpdump:** Captures and inspects packets transmitted between virtual hosts.
 
 **iptables:** Provides firewall rules for blocking or allowing network traffic.
+
+**snort:** Acts as IDS inside the mininet capturing logs
 
 **iproute2:** Provides Linux networking utilities for inspecting interfaces, addresses, and routes.
 
