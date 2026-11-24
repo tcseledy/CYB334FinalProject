@@ -62,6 +62,7 @@ sudo apt install -y \
     iptables \
     iproute2 \
     iputils-ping \
+    liblzma-dev \
     python3 \
     python3-pip \
     python3-venv
