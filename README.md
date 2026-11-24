@@ -120,35 +120,32 @@ https://www.snort.org/
 
 Some suggested steps to install snort3
 ```bash
-sudo apt install -y \
-  build-essential cmake pkg-config git wget curl \
-  libpcap-dev libpcre3-dev libpcre2-dev libdumbnet-dev zlib1g-dev \
-  libluajit-5.1-dev libhwloc-dev libssl-dev libunwind-dev \
-  libfl-dev flex bison libtool autoconf automake libmnl-dev \
-  libtirpc-dev uuid-dev
-```
-
-```bash
-mkdir -p ~/snort-src && cd ~/snort-src
+sudo apt install -y build-essential cmake git autoconf automake libtool pkg-config   flex bison libpcap-dev libdumbnet-dev libhwloc-dev libluajit-5.1-dev   libssl-dev libpcre2-dev zlib1g-dev
+mkdir -p "$HOME/snort-build"
+cd "$HOME/snort-build"
 git clone https://github.com/snort3/libdaq.git
 cd libdaq
 ./bootstrap
-./configure
-make -j"$(nproc)"
+./configure --prefix=/usr/local
+make -j2
 sudo make install
 sudo ldconfig
+git rev-parse HEAD
 ```
 
 ```bash
-cd ~/snort-src
+cd "$HOME/snort-build"
 git clone https://github.com/snort3/snort3.git
 cd snort3
 ./configure_cmake.sh --prefix=/usr/local
-cd build
-make -j"$(nproc)"
-sudo make install
+cmake --build build -j2
+sudo cmake --install build
 sudo ldconfig
+git rev-parse HEAD
+/usr/local/bin/snort -V
+/usr/local/bin/snort --daq-list
 ```
+
 
 Once installed, verify it using:
 
