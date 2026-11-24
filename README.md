@@ -64,6 +64,8 @@ sudo apt install -y \
     iputils-ping \
     liblzma-dev \
     python3 \
+    nmap \
+    python3-scapy \
     python3-pip \
     python3-venv
 ```
