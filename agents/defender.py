@@ -24,7 +24,7 @@ class DefenseAgent:
         host,
         target_ip="10.0.0.2",
         logger=None,
-        snort_alert_file="/tmp//alert_json.txt"
+        snort_alert_file="/tmp/alert_json.txt"
     ):
         self.host = host
         self.target_ip = str(ipaddress.ip_address(target_ip))
@@ -92,8 +92,17 @@ class DefenseAgent:
         path = shlex.quote(self.snort_alert_file)
 
         # Read the file size and content from the Mininet host.
+        exists = self.host.cmd(
+            f"test -f {path} && echo yes || echo no"
+        ).strip()
+
+        if exists != "yes":
+            raise FileNotFoundError(
+            f"Snort alert file not found: {self.snort_alert_file}"
+        )
+
         size_output = self.host.cmd(
-            f"test -f {path} && wc -c < {path} || echo 0"
+        f"wc -c < {path}"
         )
 
         try:
