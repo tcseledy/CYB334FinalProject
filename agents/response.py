@@ -219,8 +219,6 @@ class ResponseAgent:
             f"{severity}: {recommendation}"
         )
 
-        if severity != "high":
-            return
 
         print("[Response Agent] Requesting AI mitigation recommendation.")
 
