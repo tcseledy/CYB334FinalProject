@@ -196,6 +196,8 @@ class ResponseAgent:
         return None
 
     def respond(self, report):
+        import luna
+
         severity = self.classifySeverity(report)
 
         print(f"[Response Agent] Assessed severity: {severity}")
@@ -207,9 +209,57 @@ class ResponseAgent:
         }
 
         recommendation = recommendations.get(
-            str(severity).lower(),
-            "Continue monitoring."
+            severity, "Continue monitoring."
         )
 
         print(f"[Response Agent] Recommendation: {recommendation}")
 
+        self.logEvent(
+            "Severity Assessment",
+            f"{severity}: {recommendation}"
+        )
+
+        if severity != "high":
+            return
+
+        print("[Response Agent] Requesting AI mitigation recommendation.")
+
+        prompt = (
+            "You are a defensive network security agent operating "
+            "inside an isolated Mininet laboratory. "
+            "Analyze the following IDS report and recommend one "
+            "appropriate defensive iptables command. "
+            "Only recommend rules relevant to the detected activity. "
+            "Restrict recommendations to the protected Mininet host "
+            "and the authorized 10.0.0.0/24 laboratory network. "
+            "Do not recommend flushing rules or changing default policies. "
+            "Return the recommended command and a brief explanation. "
+            "The command will be displayed and logged, never executed. "
+            "IDS report: " + json.dumps(report, default=str)
+        )
+
+        try:
+            response = luna.run_luna(
+                prompt,
+                reasoning=False,
+                role="system"
+            )
+
+            suggestion = (
+                response["choices"][0]["message"].get("content") or ""
+            ).strip()
+
+            if not suggestion:
+                raise ValueError("Empty AI recommendation")
+
+            print("[Response Agent] AI Suggested Mitigation:")
+            print(suggestion)
+
+            self.logEvent(
+                "AI Mitigation Recommendation",
+                suggestion
+            )
+
+        except Exception as error:
+            print(f"[Response Agent] AI error: {error}")
+            self.logEvent("AI Error", str(error))

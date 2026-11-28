@@ -177,15 +177,17 @@ class AttackAgent:
         )
 
     def udpProbe(self, target, port=8080):
-        """Send a single UDP diagnostic packet."""
+        """Send 100 rate-limited UDP diagnostic packets."""
         target = self.validateTarget(target)
         port = self.validatePort(port)
 
         script = (
-            "import socket; "
+            "import socket, time; "
             "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); "
-            f"s.sendto(b'CYB334 diagnostic', ('{target}', {port})); "
-            "s.close()"
+            f"[(s.sendto(b'CYB334 diagnostic', ('{target}', {port})), "
+            "time.sleep(0.2)) for _ in range(100)]; "
+            "s.close(); "
+            "print('100 UDP diagnostic packets sent.')"
         )
 
         return self.runCommand(
