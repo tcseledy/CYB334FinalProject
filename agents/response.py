@@ -232,3 +232,24 @@ class ResponseAgent:
             return self.blockIP(argument)
 
         return self.blockPort(argument)
+
+
+    def respond(self, report):
+        severity = self.classifySeverity(report)
+
+        print(f"[Response Agent] Assessed severity: {severity}")
+
+        recommendations = {
+            "high": "Investigate source and consider firewall restrictions.",
+            "medium": "Investigate suspicious activity and increase monitoring.",
+            "low": "Continue monitoring."
+        }
+
+        recommendation = recommendations.get(
+            str(severity).lower(),
+            "Continue monitoring."
+        )
+
+        print(f"[Response Agent] Recommendation: {recommendation}")
+        print("[Response Agent] No firewall changes applied.")
+

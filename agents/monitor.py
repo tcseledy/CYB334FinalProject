@@ -1,3 +1,5 @@
+from pathlib import Path
+from datetime import datetime
 """
 CYB 334 - Agentic AI Network Pen-Testing
 File: agents/monitor.py
@@ -30,7 +32,7 @@ class MonitorAgent:
         self.target_ip = str(ipaddress.ip_address(target_ip))
         self.logger = logger
         self.snort_conf = snort_conf
-        see = rules_file
+        self.rules_file = rules_file
         self.log_dir = log_dir
 
         if self.target_ip != "10.0.0.2":
@@ -42,14 +44,17 @@ class MonitorAgent:
         self.stdout_file = f"{log_dir}/snort_stdout.log"
 
         self.snort_pid = None
-        self.offset = 0   # byte position already consumed
+        self.offset = 0
+        self.report_number = 0
+        self.report_dir = Path("logs/attacks") / datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.report_dir.mkdir(parents=True, exist_ok=True)
 
     def logEvent(self, action, message):
         if self.logger is not None:
             self.logger.logEvent("MonitorAgent", action, message)
 
     # ---------- Snort lifecycle ----------
-    def startSnort(self, timeout=20):
+    def startSnort(self, timeout=60):
         """Start Snort in the background and wait until it is sniffing."""
         print(f"\n[Monitor Agent] Starting Snort on {self.interface}")
 
@@ -68,9 +73,10 @@ class MonitorAgent:
         )
 
         cmd = (
-            f"snort -c {shlex.quote(self.snort_conf)} "
+            f"stdbuf -oL -eL snort -c {shlex.quote(self.snort_conf)} "
             f"-R {shlex.quote(self.rules_file)} "
             f"-i {self.interface} "
+            f"--daq pcap --daq-batch-size 1 "
             f"-A alert_json "
             f"-l {shlex.quote(self.log_dir)} "
             f"-k none "                       # Mininet checksum offload
@@ -106,46 +112,139 @@ class MonitorAgent:
             return
         pid = self.snort_pid
         self.host.cmd(f"kill {pid} 2>/dev/null || true")
-        time.sleep(1)
+        time.sleep(10)
         self.host.cmd(f"kill -9 {pid} 2>/dev/null || true")  # only if still alive
         self.logEvent("Snort Stopped", f"PID {pid}")
         self.snort_pid = None
 
     # ---------- alert reading ----------
+
     def readAlerts(self):
-        """Return a list of new alert dicts since the last read."""
-        path = shlex.quote(self.alert_file)
+        """Read complete JSON alerts without losing partial records."""
 
-        size_output = self.host.cmd(f"test -f {path} && wc -c < {path} || echo 0")
-        try:
-            size = int(size_output.strip().splitlines()[-1])
-        except (ValueError, IndexError):
-            self.logEvent("Snort Error", f"Bad alert file size: {size_output}")
+        path = Path(self.alert_file)
+
+        if not path.exists():
             return []
-
-        if size < self.offset:
-            self.offset = 0
-        if size == self.offset:
-            return []
-
-        raw = self.host.cmd(f"tail -c +{self.offset + 1} {path}")
-        self.offset = size
 
         alerts = []
-        for line in raw.splitlines():
-            line = line.strip()
-            if not line.startswith("{"):
-                continue
-            try:
-                alerts.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue   # partial line, skip
+
+        with path.open("rb") as stream:
+            stream.seek(0, 2)
+
+            if stream.tell() < self.offset:
+                self.offset = 0
+
+            stream.seek(self.offset)
+
+            while True:
+                position = stream.tell()
+                line = stream.readline()
+
+                if not line:
+                    break
+
+                if not line.endswith(bytes([10])):
+                    stream.seek(position)
+                    break
+
+                try:
+                    alerts.append(json.loads(line))
+                except json.JSONDecodeError:
+                    pass
+
+            self.offset = stream.tell()
+
         return alerts
+
+    def correlateAlerts(self, alerts):
+        incidents = {}
+
+        for alert in alerts:
+            signature = alert.get("msg", "Unknown")
+            source = alert.get("src_addr", "Unknown")
+            destination = alert.get("dst_addr", "Unknown")
+            timestamp = alert.get("timestamp", "")
+            port = alert.get("dst_port")
+
+            key = (signature, source, destination)
+
+            if key not in incidents:
+                incidents[key] = {
+                    "signature": signature,
+                    "source_ip": source,
+                    "destination_ip": destination,
+                    "destination_ports": [],
+                    "alert_count": 0,
+                    "first_seen": timestamp,
+                    "last_seen": timestamp,
+                    "severity": "low"
+                }
+
+            incident = incidents[key]
+            incident["alert_count"] += 1
+            incident["last_seen"] = timestamp
+
+            if port is not None:
+                if port not in incident["destination_ports"]:
+                    incident["destination_ports"].append(port)
+
+            name = signature.lower()
+
+            if "flood" in name or "port scan" in name:
+                incident["severity"] = "high"
+            elif "traversal" in name or "excessive" in name:
+                incident["severity"] = "medium"
+            elif "repeated ssh" in name:
+                incident["severity"] = "medium"
+
+        return list(incidents.values())
+
+    def buildCorrelatedReport(self, alerts):
+        report = self.buildReport(alerts)
+        incidents = self.correlateAlerts(alerts)
+
+        report["raw_alert_count"] = len(alerts)
+        report["incident_count"] = len(incidents)
+        report["incidents"] = incidents
+        report["alert_count"] = len(incidents)
+
+        levels = {"low": 1, "medium": 2, "high": 3}
+
+        report["severity"] = max(
+            (i["severity"] for i in incidents),
+            key=lambda s: levels[s],
+            default="low"
+        )
+
+        print(
+            f"[Monitor Agent] {len(alerts)} raw alerts "
+            f"correlated into {len(incidents)} incidents"
+        )
+
+        for incident in incidents:
+            print(
+                f"[Incident] {incident['signature']} | "
+                f"Source: {incident['source_ip']} | "
+                f"Related alerts: {incident['alert_count']} | "
+                f"Severity: {incident['severity'].upper()}"
+            )
+
+        return report
 
     def buildReport(self, alerts):
         """Compact, structured summary the Response agent can verify against."""
         return {
             "total": len(alerts),
+            "alert_count": len(alerts),
+            "source_ips": list(dict.fromkeys(
+                a.get("src_addr") for a in alerts
+                if a.get("src_addr")
+            )),
+            "destination_ports": list(dict.fromkeys(
+                a.get("dst_port") for a in alerts
+                if a.get("dst_port")
+            )),
             "first_seen": alerts[0].get("timestamp"),
             "last_seen": alerts[-1].get("timestamp"),
             "by_rule": dict(Counter(str(a.get("msg")) for a in alerts)),
@@ -160,12 +259,25 @@ class MonitorAgent:
         time.sleep(settle_seconds)   # let Snort finish writing
 
         alerts = self.readAlerts()
+
+        self.report_number += 1
+        report_file = self.report_dir / f"attack_{self.report_number:03d}.json"
+
+        report_file.write_text(json.dumps({
+            "cycle": self.report_number,
+            "timestamp": datetime.now().isoformat(),
+            "target": self.target_ip,
+            "alert_count": len(alerts),
+            "alerts": alerts
+        }, indent=4))
+
+        print(f"[Monitor Agent] Report saved: {report_file}")
         if not alerts:
             print("[Monitor Agent] No new alerts")
             self.logEvent("No Alerts", "Snort produced no new alerts")
             return None
 
-        report = self.buildReport(alerts)
+        report = self.buildCorrelatedReport(alerts)
         self.logEvent(
             "Report",
             f"{report['total']} alerts | rules={report['by_rule']} | "

@@ -33,7 +33,8 @@ from mininet.topo import Topo
 
 # Import the offensive and defensive AI agents.
 from agents.attacker import AttackAgent
-from agents.defender import DefenseAgent
+from agents.monitor import MonitorAgent
+from agents.response import ResponseAgent
 
 from agentLogging import AuditLogger
 
@@ -157,6 +158,7 @@ def main():
 
     # Track HTTP server PIDs for cleanup.
     servers = []
+    monitor = None
 
     try:
         LOGGER.info("Starting isolated Mininet network")
@@ -201,7 +203,7 @@ def main():
         # Allow HTTP servers time to initialize.
         time.sleep(2)
 
-        LOGGER.info("Initializing attacker and defender agents")
+        LOGGER.info("Initializing attacker, monitor, and response agents")
 
         # Initialize the attacker agent.
         attacker = AttackAgent(
@@ -210,11 +212,21 @@ def main():
             logger=agentLog
         )
 
-        # Initialize the defender agent.
-        defender = DefenseAgent(
+        # Initialize the monitor agent.
+        monitor = MonitorAgent(
             target_host,
             logger=agentLog
         )
+
+        # Initialize the response agent.
+        response = ResponseAgent(
+            target_host,
+            logger=agentLog,
+            auto_approve=False
+        )
+
+        # Start Snort before executing the attacker.
+        monitor.startSnort()
 
         # Record the simulation start time.
         start_time = time.monotonic()
@@ -237,8 +249,14 @@ def main():
             # Step 1: Execute the attacker agent.
             run_agent("attacker", attacker)
 
-            # Step 2: Execute the defender agent.
-            run_agent("defender", defender)
+            # Step 2: Retrieve Snort alerts.
+            report = monitor.executeLoop()
+
+            # Step 3: Evaluate the monitor report.
+            if report is not None:
+                response.respond(report)
+            else:
+                LOGGER.info("No new alerts to evaluate")
 
             LOGGER.info(
                 "Execution cycle %s completed", cycle
@@ -265,6 +283,13 @@ def main():
 
     finally:
         LOGGER.info("Beginning lab shutdown")
+
+        # Stop Snort before shutting down Mininet.
+        if monitor is not None:
+            try:
+                monitor.stopSnort()
+            except Exception:
+                LOGGER.exception("Failed to stop Snort")
 
         # Stop the HTTP servers.
         for host, pid in servers:
