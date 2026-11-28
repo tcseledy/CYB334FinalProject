@@ -1,4 +1,3 @@
-
 """
 CYB 334 - Agentic AI Network Pen-Testing
 File: agents/attacker.py
@@ -170,12 +169,11 @@ class AttackAgent:
 
         return result
 
-
     def icmpProbe(self, target):
         """Test ICMP detection."""
         target = self.validateTarget(target)
         return self.runCommand(
-            f"ping -c 60 -W 1 {target}"
+            f"ping -c 10 -W 1 {target}"
         )
 
     def udpProbe(self, target, port=8080):
@@ -204,7 +202,6 @@ class AttackAgent:
             f"http://{target}:{port}/cyb334-test"
         )
 
-
     def executeLoop(self):
         """Perform initial reconnaissance and diverse AI-selected tests."""
 
@@ -220,7 +217,8 @@ class AttackAgent:
             f"httpProbe:{self.target_ip}@80",
             f"synProbe:{self.target_ip}@80",
             f"synProbe:{self.target_ip}@5000",
-            f"synProbe:{self.target_ip}@8080"
+            f"synProbe:{self.target_ip}@8080",
+            f"trafficSpike:{self.target_ip}@80"
         ]
 
         if not hasattr(self, "tested_actions"):

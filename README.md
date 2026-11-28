@@ -67,7 +67,8 @@ sudo apt install -y \
     nmap \
     python3-scapy \
     python3-pip \
-    python3-venv
+    python3-venv \
+    curl
 ```
 
 These tools provide the networking functionality required for the virtual laboratory.
