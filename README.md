@@ -68,7 +68,9 @@ sudo apt install -y \
     python3-scapy \
     python3-pip \
     python3-venv \
-    curl
+    curl \
+    git \ 
+    gh
 ```
 
 These tools provide the networking functionality required for the virtual laboratory.
@@ -408,6 +410,7 @@ This information will support analysis of how effectively the agents detect and 
 Clone the project repository:
 
 ```bash
+cd ~
 git clone <repository-url>
 cd <repository-directory>
 ```

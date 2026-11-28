@@ -175,7 +175,7 @@ class AttackAgent:
         """Test ICMP detection."""
         target = self.validateTarget(target)
         return self.runCommand(
-            f"ping -c 60 -W 1 {target}"
+            f"ping -c 20 -W 1 {target}"
         )
 
     def udpProbe(self, target, port=8080):

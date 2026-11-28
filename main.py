@@ -47,7 +47,7 @@ load_dotenv(".env")
 LOGGER = logging.getLogger(__name__)
 
 # Maximum duration of the demonstration.
-RUN_SECONDS = int(os.getenv("LAB_RUN_SECONDS", "60"))
+RUN_SECONDS = int(os.getenv("LAB_RUN_SECONDS", "90"))
 
 # Delay between completed agent execution cycles.
 AGENT_INTERVAL = float(os.getenv("AGENT_INTERVAL_SECONDS", "5"))
