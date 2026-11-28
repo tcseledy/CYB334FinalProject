@@ -196,45 +196,6 @@ class ResponseAgent:
         return None
 
     def respond(self, report):
-        """Evaluate a monitor report and apply approved mitigation."""
-
-        if isinstance(report, str) and report.strip().startswith("{"):
-            try:
-                parsed_report = json.loads(report)
-            except json.JSONDecodeError:
-                parsed_report = report
-        else:
-            parsed_report = report
-
-        severity = self.classifySeverity(parsed_report)
-        print(f"\n[Response Agent] Assessed severity: {severity}")
-        self.logEvent("Severity", f"Assessed severity: {severity}")
-
-        action = self._extractCandidateAction(parsed_report, severity)
-        if action is None:
-            print("[Response Agent] No mitigation required")
-            self.logEvent("Pass", f"No mitigation for severity={severity}")
-
-            return None
-
-        command, argument = action
-        print(f"[Response Agent] Proposed mitigation: {command}:{argument}")
-        self.logEvent("Decision", f"Proposed {command}:{argument}")
-
-        if not self.auto_approve:
-            approval = input("Authorize firewall mitigation? [y/N]: ")
-            if approval.strip().lower() != "y":
-                print("[Response Agent] Mitigation cancelled")
-                self.logEvent("Mitigation Denied", f"{command}:{argument}")
-                return None
-
-        if command == "blockIP":
-            return self.blockIP(argument)
-
-        return self.blockPort(argument)
-
-
-    def respond(self, report):
         severity = self.classifySeverity(report)
 
         print(f"[Response Agent] Assessed severity: {severity}")
@@ -251,5 +212,4 @@ class ResponseAgent:
         )
 
         print(f"[Response Agent] Recommendation: {recommendation}")
-        print("[Response Agent] No firewall changes applied.")
 
