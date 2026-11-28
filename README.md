@@ -169,6 +169,7 @@ Snort is not required to understand or test the initial agent architecture, but 
 
 ### 6. Clone the Repo
 ```bash
+cd ~
 git clone https://github.com/tcseledy/CYB334FinalProject
 cd ./CYB334FinalProject
 ```
