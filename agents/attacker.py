@@ -175,7 +175,7 @@ class AttackAgent:
         """Test ICMP detection."""
         target = self.validateTarget(target)
         return self.runCommand(
-            f"ping -c 20 -W 1 {target}"
+            f"ping -c 10 -W 1 {target}"
         )
 
     def udpProbe(self, target, port=8080):
@@ -187,9 +187,9 @@ class AttackAgent:
             "import socket, time; "
             "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); "
             f"[(s.sendto(b'CYB334 diagnostic', ('{target}', {port})), "
-            "time.sleep(0.2)) for _ in range(100)]; "
+            "time.sleep(0.2)) for _ in range(50)]; "
             "s.close(); "
-            "print('100 UDP diagnostic packets sent.')"
+            "print('50 UDP diagnostic packets sent.')"
         )
 
         return self.runCommand(
@@ -207,6 +207,35 @@ class AttackAgent:
         )
 
 
+
+    def dnsProbe(self, target, port=53):
+        """Perform a bounded DNS diagnostic test."""
+        target = self.validateTarget(target)
+        port = self.validatePort(port)
+
+        if target != "10.0.0.2" or port != 53:
+            raise ValueError("Unauthorized DNS target")
+
+        approval = input("Authorize DNS lab test? [y/N]: ")
+
+        if approval.strip().lower() != "y":
+            self.logEvent("DNS Test", "Authorization denied")
+            return None
+
+        self.logEvent("DNS Test", "Authorization granted")
+
+        script = (
+            "from scapy.all import IP, UDP, DNS, DNSQR, send; "
+            f"packet = IP(dst='{target}')/UDP(dport=53)/"
+            "DNS(rd=1, qd=DNSQR(qname='cyb334.test')); "
+            "send(packet, count=30, inter=0.5, verbose=False); "
+            "print('DNS diagnostic test completed.')"
+        )
+
+        return self.runCommand(
+            f"python3 -c {shlex.quote(script)}"
+        )
+
     def executeLoop(self):
         """Perform initial reconnaissance and diverse AI-selected tests."""
 
@@ -220,7 +249,8 @@ class AttackAgent:
     		f"icmpProbe:{self.target_ip}",
     		f"udpProbe:{self.target_ip}@8080",
     		f"httpProbe:{self.target_ip}@80",
-    		f"trafficSpike:{self.target_ip}@80"
+    		f"trafficSpike:{self.target_ip}@80",
+            f"dnsProbe:{self.target_ip}@53"
 	 ]
 
         if not hasattr(self, "tested_actions"):
@@ -299,7 +329,7 @@ class AttackAgent:
 
             if command not in {
                 "nmap", "synProbe", "trafficSpike",
-                "icmpProbe", "udpProbe", "httpProbe"
+                "icmpProbe", "udpProbe", "httpProbe", "dnsProbe"
             }:
                 raise ValueError("Unsupported AI command")
 
@@ -321,6 +351,9 @@ class AttackAgent:
 
             target = self.validateTarget(target)
             port = self.validatePort(port)
+
+            if command == "dnsProbe":
+                return self.dnsProbe(target, port)
 
             if command == "udpProbe":
                 return self.udpProbe(target, port)

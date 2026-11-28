@@ -11,12 +11,9 @@ alert tcp any any -> 10.0.0.2 80 (msg:"TCP SYN Detected"; flags:S; sid:1000002; 
 alert icmp 10.0.0.1 any -> 10.0.0.2 any (msg:"ICMP Echo Request Detected"; itype:8; sid:1000003; rev:1;)
 
 # UDP traffic
-alert udp 10.0.0.1 any -> 10.0.0.2 any (msg:"UDP Traffic Detected"; sid:1000004; rev:1;)
+alert udp 10.0.0.1 any -> 10.0.0.2 !53 (msg:"UDP Traffic Detected"; sid:1000004; rev:1;)
 
-# TCP connection monitoring on alternative HTTP ports
-alert tcp 10.0.0.1 any -> 10.0.0.2 5000 (msg:"TCP Connection Probe Port 5000"; flags:S; sid:1000005; rev:1;)
 
-alert tcp 10.0.0.1 any -> 10.0.0.2 8080 (msg:"TCP Connection Probe Port 8080"; flags:S; sid:1000006; rev:1;)
 
 # HTTP diagnostic request
 alert http 10.0.0.1 any -> 10.0.0.2 any (msg:"HTTP Diagnostic Request"; http_uri; content:"/cyb334-test"; sid:1000007; rev:1;)
@@ -26,18 +23,12 @@ alert http 10.0.0.1 any -> 10.0.0.2 any (msg:"HTTP Diagnostic Request"; http_uri
 # Potential TCP port scanning
 alert tcp 10.0.0.1 any -> 10.0.0.2 any (msg:"Possible TCP Port Scan"; flags:S; detection_filter:track by_src, count 20, seconds 5; sid:1000008; rev:1;)
 
-# Potential ICMP flood
-alert icmp 10.0.0.1 any -> 10.0.0.2 any (msg:"Possible ICMP Flood"; itype:8; detection_filter:track by_src, count 20, seconds 5; sid:1000009; rev:1;)
 
 # Potential UDP flood
-alert udp 10.0.0.1 any -> 10.0.0.2 any (msg:"Possible UDP Flood"; detection_filter:track by_src, count 20, seconds 5; sid:1000010; rev:1;)
+alert udp 10.0.0.1 any -> 10.0.0.2 !53 (msg:"Possible UDP Flood"; detection_filter:track by_src, count 20, seconds 5; sid:1000010; rev:1;)
 
-# Suspicious HTTP directory traversal indicator
-alert http 10.0.0.1 any -> 10.0.0.2 any (msg:"Possible HTTP Directory Traversal"; http_raw_uri; content:"../"; sid:1000011; rev:1;)
 
 # Excessive DNS requests
-alert udp 10.0.0.1 any -> 10.0.0.2 53 (msg:"Excessive DNS Traffic"; detection_filter:track by_src, count 20, seconds 5; sid:1000012; rev:1;)
+alert udp 10.0.0.1 any -> 10.0.0.2 53 (msg:"UDP-DNS Test Detected"; sid:1000012; rev:2;)
 
-# Repeated SSH connection attempts
-alert tcp 10.0.0.1 any -> 10.0.0.2 22 (msg:"Repeated SSH Connection Attempts"; flags:S; detection_filter:track by_src, count 5, seconds 10; sid:1000013; rev:1;)
 
