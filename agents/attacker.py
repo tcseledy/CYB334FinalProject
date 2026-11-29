@@ -63,15 +63,22 @@ class AttackAgent:
 
     def runCommand(self, cmd):
         """Execute a validated command on the Mininet host."""
+        import time
+
         print(f"[Attack Agent] Executing: {cmd}")
 
+        start = time.perf_counter()
         result = self.host.cmd(cmd)
+        duration = time.perf_counter() - start
 
         print(f"[Attack Agent] Output:\n{result}")
+        print(f"[Attack Agent] Execution time: {duration:.2f} seconds")
 
         self.logEvent(
             "runCommand",
-            f"Executed: {cmd} | Output: {result.strip()}"
+            f"Executed: {cmd} | "
+            f"Duration: {duration:.2f} seconds | "
+            f"Output: {result.strip()}"
         )
 
         return result
@@ -92,34 +99,6 @@ class AttackAgent:
         self.logEvent(
             "nmap recon",
             f"Target: {target} | Output: {result.strip()}"
-        )
-
-        return result
-
-    def synProbe(self, target, port=80):
-        """Send one TCP SYN probe to the authorized target."""
-        target = self.validateTarget(target)
-        port = self.validatePort(port)
-
-        print(
-            f"[Attack Agent] SYN probe against {target}:{port}"
-        )
-
-        script = (
-            "from scapy.all import IP, TCP, sr1, conf; "
-            "conf.verb = 0; "
-            f"pkt = IP(dst='{target}')/TCP(dport={port}, flags='S'); "
-            "resp = sr1(pkt, timeout=2); "
-            "print('SCAPY_RESP:', "
-            "resp.summary() if resp else 'No response / Filtered')"
-        )
-
-        cmd = f"python3 -c {shlex.quote(script)}"
-        result = self.runCommand(cmd)
-
-        self.logEvent(
-            "synProbe",
-            f"Target: {target}:{port} | Output: {result.strip()}"
         )
 
         return result
@@ -228,7 +207,7 @@ class AttackAgent:
             "from scapy.all import IP, UDP, DNS, DNSQR, send; "
             f"packet = IP(dst='{target}')/UDP(dport=53)/"
             "DNS(rd=1, qd=DNSQR(qname='cyb334.test')); "
-            "send(packet, count=30, inter=0.5, verbose=False); "
+            "send(packet, count=45, inter=0.5, verbose=False); "
             "print('DNS diagnostic test completed.')"
         )
 

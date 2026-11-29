@@ -261,7 +261,15 @@ def main():
             LOGGER.info(
                 "Execution cycle %s completed", cycle
             )
+            if len(attacker.tested_actions) >= 5:
+                print("\n" + "=" * 60)
+                print("[TEST SUMMARY]")
+                print("Test Coverage: 5/5 (100%)")
+                print("All five testing scenarios have been completed.")
+                print("=" * 60 + "\n")
 
+                LOGGER.info("All five testing scenarios completed")
+                break
             # Calculate the remaining simulation time.
             remaining = deadline - time.monotonic()
 
