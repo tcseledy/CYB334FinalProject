@@ -247,12 +247,9 @@ The exact environment variable names and model configuration must match the impl
 
 ### 9. Run Commands
 
-```bash
-sudo python3 main.py
-```
+This is the preferred command to use (since sudo is needed for mininet and logging). Sudo will run the system python instead of the venv python unless specficed so use the command below to ensure the correct python is used.
 
-Use this command to run it in the virtual enviroment if the above command fails. 
-
+USE THIS ONE!!!!
 ```bash
 sudo .venv/bin/python3 main.py
 ```
