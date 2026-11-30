@@ -22,6 +22,7 @@ class AttackAgent:
         self.host = host
         self.target_ip = str(ipaddress.ip_address(target_ip))
         self.logger = logger
+        self.action_history = []
 
         # Restrict testing to the assigned Mininet target.
         if self.target_ip != "10.0.0.2":
@@ -62,15 +63,22 @@ class AttackAgent:
 
     def runCommand(self, cmd):
         """Execute a validated command on the Mininet host."""
+        import time
+
         print(f"[Attack Agent] Executing: {cmd}")
 
+        start = time.perf_counter()
         result = self.host.cmd(cmd)
+        duration = time.perf_counter() - start
 
         print(f"[Attack Agent] Output:\n{result}")
+        print(f"[Attack Agent] Execution time: {duration:.2f} seconds")
 
         self.logEvent(
             "runCommand",
-            f"Executed: {cmd} | Output: {result.strip()}"
+            f"Executed: {cmd} | "
+            f"Duration: {duration:.2f} seconds | "
+            f"Output: {result.strip()}"
         )
 
         return result
@@ -91,34 +99,6 @@ class AttackAgent:
         self.logEvent(
             "nmap recon",
             f"Target: {target} | Output: {result.strip()}"
-        )
-
-        return result
-
-    def synProbe(self, target, port=80):
-        """Send one TCP SYN probe to the authorized target."""
-        target = self.validateTarget(target)
-        port = self.validatePort(port)
-
-        print(
-            f"[Attack Agent] SYN probe against {target}:{port}"
-        )
-
-        script = (
-            "from scapy.all import IP, TCP, sr1, conf; "
-            "conf.verb = 0; "
-            f"pkt = IP(dst='{target}')/TCP(dport={port}, flags='S'); "
-            "resp = sr1(pkt, timeout=2); "
-            "print('SCAPY_RESP:', "
-            "resp.summary() if resp else 'No response / Filtered')"
-        )
-
-        cmd = f"python3 -c {shlex.quote(script)}"
-        result = self.runCommand(cmd)
-
-        self.logEvent(
-            "synProbe",
-            f"Target: {target}:{port} | Output: {result.strip()}"
         )
 
         return result
@@ -169,40 +149,115 @@ class AttackAgent:
 
         return result
 
+
+    def icmpProbe(self, target):
+        """Test ICMP detection."""
+        target = self.validateTarget(target)
+        return self.runCommand(
+            f"ping -c 10 -W 1 {target}"
+        )
+
+    def udpProbe(self, target, port=8080):
+        """Send 100 rate-limited UDP diagnostic packets."""
+        target = self.validateTarget(target)
+        port = self.validatePort(port)
+
+        script = (
+            "import socket, time; "
+            "s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); "
+            f"[(s.sendto(b'CYB334 diagnostic', ('{target}', {port})), "
+            "time.sleep(0.2)) for _ in range(50)]; "
+            "s.close(); "
+            "print('50 UDP diagnostic packets sent.')"
+        )
+
+        return self.runCommand(
+            f"python3 -c {shlex.quote(script)}"
+        )
+
+    def httpProbe(self, target, port=80):
+        """Test HTTP signature detection."""
+        target = self.validateTarget(target)
+        port = self.validatePort(port)
+
+        return self.runCommand(
+            f"curl -s --max-time 3 "
+            f"http://{target}:{port}/cyb334-test"
+        )
+
+
+
+    def dnsProbe(self, target, port=53):
+        """Perform a bounded DNS diagnostic test."""
+        target = self.validateTarget(target)
+        port = self.validatePort(port)
+
+        if target != "10.0.0.2" or port != 53:
+            raise ValueError("Unauthorized DNS target")
+
+        approval = input("Authorize DNS lab test? [y/N]: ")
+
+        if approval.strip().lower() != "y":
+            self.logEvent("DNS Test", "Authorization denied")
+            return None
+
+        self.logEvent("DNS Test", "Authorization granted")
+
+        script = (
+            "from scapy.all import IP, UDP, DNS, DNSQR, send; "
+            f"packet = IP(dst='{target}')/UDP(dport=53)/"
+            "DNS(rd=1, qd=DNSQR(qname='cyb334.test')); "
+            "send(packet, count=45, inter=0.5, verbose=False); "
+            "print('DNS diagnostic test completed.')"
+        )
+
+        return self.runCommand(
+            f"python3 -c {shlex.quote(script)}"
+        )
+
     def executeLoop(self):
-        """
-        Perform reconnaissance, request an AI decision,
-        and execute one approved action.
-        """
-        print("\n[Attack Agent] Step 1: Performing reconnaissance")
+        """Perform initial reconnaissance and diverse AI-selected tests."""
 
-        output = self.recon(self.target_ip)
+        if not hasattr(self, "recon_output"):
+            print("\n[Attack Agent] Performing initial reconnaissance")
+            self.recon_output = self.recon(self.target_ip)
+        else:
+            print("\n[Attack Agent] Reusing initial reconnaissance")
 
-        print("\n[Attack Agent] Step 2: Requesting Luna decision")
+        actions = [
+    		f"icmpProbe:{self.target_ip}",
+    		f"udpProbe:{self.target_ip}@8080",
+    		f"httpProbe:{self.target_ip}@80",
+    		f"trafficSpike:{self.target_ip}@80",
+            f"dnsProbe:{self.target_ip}@53"
+	 ]
+
+        if not hasattr(self, "tested_actions"):
+            self.tested_actions = set()
+
+        remaining = [
+            action for action in actions
+            if action not in self.tested_actions
+        ]
+
+        if not remaining:
+            print("[Attack Agent] Coverage round completed")
+            self.tested_actions.clear()
+            remaining = actions.copy()
+
+        print(
+            f"[Attack Agent] Coverage: "
+            f"{len(self.tested_actions)}/{len(actions)}"
+        )
 
         prompt = (
             "You are a network security testing agent operating "
             "in an authorized, isolated Mininet laboratory.\n\n"
-
             f"Authorized target: {self.target_ip}\n\n"
-
-            "The following Nmap reconnaissance has completed:\n"
-            f"{output}\n\n"
-
-            "Choose exactly ONE approved next action:\n"
-
-            f"nmap:{self.target_ip}\n"
-            f"synProbe:{self.target_ip}@80\n"
-            f"trafficSpike:{self.target_ip}@80\n\n"
-
-            "The trafficSpike option is a bounded, "
-            "operator-approved SYN traffic test.\n"
-
-            "Rules:\n"
-            "- Select only one listed action.\n"
-            "- Do not invent commands or targets.\n"
-            "- Do not generate shell commands.\n"
-            "- Respond using only command:argument.\n"
+            f"Initial reconnaissance: {self.recon_output}\n\n"
+            "Select exactly one remaining diagnostic action:\n"
+            + "\n".join(remaining)
+            + "\n\nRespond using only command:argument."
         )
 
         try:
@@ -213,23 +268,26 @@ class AttackAgent:
             )
 
             message = response["choices"][0]["message"]
-            content = message.get("content") or ""
+            content = (message.get("content") or "").strip()
+
+            if content not in remaining:
+                print("[Attack Agent] Invalid or repeated selection")
+                return None
 
             self.logEvent(
                 "Attack Choice",
                 f"Luna selected: {content}"
             )
 
-            return self.parseChoice(message)
+            self.action_history.append(content)
+            result = self.parseChoice(message)
+            self.tested_actions.add(content)
+
+            return result
 
         except Exception as error:
             print(f"[Attack Agent] Luna error: {error}")
-
-            self.logEvent(
-                "AI Error",
-                str(error)
-            )
-
+            self.logEvent("AI Error", str(error))
             return None
 
     def parseChoice(self, response):
@@ -248,8 +306,14 @@ class AttackAgent:
             command = command.strip()
             argument = argument.strip()
 
-            if command not in {"nmap", "synProbe", "trafficSpike"}:
+            if command not in {
+                "nmap", "synProbe", "trafficSpike",
+                "icmpProbe", "udpProbe", "httpProbe", "dnsProbe"
+            }:
                 raise ValueError("Unsupported AI command")
+
+            if command == "icmpProbe":
+                return self.icmpProbe(argument)
 
             if command == "nmap":
                 target = self.validateTarget(argument)
@@ -266,6 +330,15 @@ class AttackAgent:
 
             target = self.validateTarget(target)
             port = self.validatePort(port)
+
+            if command == "dnsProbe":
+                return self.dnsProbe(target, port)
+
+            if command == "udpProbe":
+                return self.udpProbe(target, port)
+
+            if command == "httpProbe":
+                return self.httpProbe(target, port)
 
             if command == "synProbe":
                 return self.synProbe(target, port)

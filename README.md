@@ -21,7 +21,7 @@ The project combines traditional network security tools with AI-driven decision-
 | Mininet | Creation of an isolated virtual network |
 | tcpdump | Network traffic capture and inspection |
 | iptables | Linux firewall configuration and defensive filtering |
-| Snort 3 | Network intrusion detection and alert generation (planned integration) |
+| Snort 3 | Network intrusion detection and alert generation |
 | OpenRouter | API access to LLMs for agent decision-making |
 | Luna | Our LLM model used for this project |
 | Linux | Execution environment for networking and security tools |
@@ -67,7 +67,10 @@ sudo apt install -y \
     nmap \
     python3-scapy \
     python3-pip \
-    python3-venv
+    python3-venv \
+    curl \
+    git \ 
+    gh
 ```
 
 These tools provide the networking functionality required for the virtual laboratory.
@@ -117,6 +120,12 @@ Snort 3 is intended to provide network intrusion detection capabilities.
 
 Its integration is part of the project's planned defensive functionality.
 
+Since Snort is a long installation check if installed first
+```bash
+snort -V
+```
+if not installed follow the steps below.
+
 Installation procedures depend on the Ubuntu version and available packages. Follow the official Snort documentation:
 
 https://www.snort.org/
@@ -160,11 +169,8 @@ Snort is not required to understand or test the initial agent architecture, but 
 
 ### 6. Clone the Repo
 ```bash
+cd ~
 git clone https://github.com/tcseledy/CYB334FinalProject
-```
-
-Now change into the repository directory
-```bash
 cd ./CYB334FinalProject
 ```
 
@@ -241,12 +247,9 @@ The exact environment variable names and model configuration must match the impl
 
 ### 9. Run Commands
 
-```bash
-python3 main.py
-```
+This is the preferred command to use (since sudo is needed for mininet and logging). Sudo will run the system python instead of the venv python unless specficed so use the command below to ensure the correct python is used.
 
-Use this command to run it in the virtual enviroment
-
+USE THIS ONE!!!!
 ```bash
 sudo .venv/bin/python3 main.py
 ```
@@ -301,9 +304,8 @@ The attacker receives decisions from the LLM and translates supported responses 
 
 The LLM does not receive unrestricted permission to execute arbitrary shell commands.
 
-### `defender.py` — Defender Agent
-
-The defender agent is responsible for monitoring network activity and responding to suspicious behavior.
+## `monitor.py` - Monitor Agnet
+The monitor agent is responible for starting snort logs and passing the reports to response.
 
 Its intended responsibilities include:
 
@@ -311,12 +313,20 @@ Its intended responsibilities include:
 - Analyzing packet captures.
 - Identifying unusual network behavior.
 - Processing intrusion detection alerts.
+
+
+### `response.py` — Resppnse Agent
+
+The response agent is responsible for responding to suspicious behavior.
+
+Its intended responsibilities include:
+
+- interpreting intrusion detection alerts.
+- Assigning a severting
 - Selecting defensive actions.
-- Applying firewall rules using iptables.
+- Proposing firewall rules using iptables.
 
-The defender uses the same centralized LLM communication module as the attacker.
-
-Its defensive capabilities are being expanded as development continues.
+The responder uses the same centralized LLM communication module as the attacker.
 
 ### `agentLogging.py` - Agent Logging
 This contains the instructions for how agents will log their actions. It will log to a file name agentActions.log, this can be changed in the python file if you desire another name.
@@ -398,6 +408,7 @@ This information will support analysis of how effectively the agents detect and 
 Clone the project repository:
 
 ```bash
+cd ~
 git clone <repository-url>
 cd <repository-directory>
 ```
