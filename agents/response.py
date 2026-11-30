@@ -9,9 +9,6 @@ Purpose:
 
 import ipaddress
 import json
-import re
-
-
 
 class ResponseAgent:
     """AI-assisted defensive response and mitigation agent."""
