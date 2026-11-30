@@ -207,7 +207,7 @@ class AttackAgent:
             "from scapy.all import IP, UDP, DNS, DNSQR, send; "
             f"packet = IP(dst='{target}')/UDP(dport=53)/"
             "DNS(rd=1, qd=DNSQR(qname='cyb334.test')); "
-            "send(packet, count=45, inter=0.5, verbose=False); "
+            "send(packet, count=60, inter=0.5, verbose=False); "
             "print('DNS diagnostic test completed.')"
         )
 
