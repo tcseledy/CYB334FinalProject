@@ -1,6 +1,1 @@
-Things needed to be done
-1. Remove threading and make it a singular cycle (start snort -> attacker -> monitor -> response)
-2. Use snort instead of tcpdump, start snort before first attack agent. Kill snort on lab end.
-3. split up defender into monitor and response agents
-    a. monitor reads the alerts and passes the information to response agent
-    b. response agent suggests a response and classifies the severity of the attack
+
