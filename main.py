@@ -79,6 +79,7 @@ class Network(Topo):
 
         # Connect both hosts to switch s1.
         self.addLink(h1, s1)
+        self.addLink(h2, s1)
 
 def run_agent(name, agent):
     """
