@@ -52,49 +52,33 @@ RUN_SECONDS = int(os.getenv("LAB_RUN_SECONDS", "90"))
 # Delay between completed agent execution cycles.
 AGENT_INTERVAL = float(os.getenv("AGENT_INTERVAL_SECONDS", "5"))
 
-
 class Network(Topo):
     """
     Define the isolated Mininet network topology.
 
     Network layout:
 
-        h1 ----\
-        h2 ----- s1 ----- s2 ----- h4
-        h3 ----/
+        h1 -------- s1 -------- h2
 
     Host responsibilities:
-        h1: Primary attacker
-        h2: Target system
-        h3: Observer / additional test host
-        h4: Secondary test host
+        h1: Attacker system (10.0.0.1)
+        h2: Target system (10.0.0.2)
 
-    All hosts use the 10.0.0.0/24 subnet.
+    Both hosts use the 10.0.0.0/24 subnet.
     """
 
     def build(self):
-        """Create switches, hosts, and network links."""
+        """Create the switch, hosts, and network links."""
 
-        # Create the Open vSwitch switches.
+        # Create the Open vSwitch switch.
         s1 = self.addSwitch("s1")
-        s2 = self.addSwitch("s2")
 
         # Create the virtual hosts.
-        self.addHost("h1", ip="10.0.0.1/24")
-        self.addHost("h2", ip="10.0.0.2/24")
-        self.addHost("h3", ip="10.0.0.3/24")
-        self.addHost("h4", ip="10.0.0.4/24")
+        h1 = self.addHost("h1", ip="10.0.0.1/24")
+        h2 = self.addHost("h2", ip="10.0.0.2/24")
 
-        # Connect the primary hosts to switch s1.
-        for host in ("h1", "h2", "h3"):
-            self.addLink(host, s1)
-
-        # Connect the two switches.
-        self.addLink(s1, s2)
-
-        # Connect the secondary host to switch s2.
-        self.addLink("h4", s2)
-
+        # Connect both hosts to switch s1.
+        self.addLink(h1, s1)
 
 def run_agent(name, agent):
     """
@@ -103,13 +87,15 @@ def run_agent(name, agent):
     The function does not return until the agent
     completes its execution.
     """
-
+    
+    # Log the beginning of the agent's execution.
     LOGGER.info("Starting %s agent execution", name)
 
+    # Execute the agent and wait for its cycle to complete.
     agent.executeLoop()
 
+    # Log the successful completion of the agent's execution cycle.
     LOGGER.info("%s agent cycle completed", name)
-
 
 def main():
     """
@@ -179,23 +165,37 @@ def main():
         # Start three HTTP servers on the target host.
         for port in (80, 5000, 8080):
 
+            # Start an HTTP server on the target host and capture its process ID.
             pid_text = target_host.cmd(
+                # Launch a Python HTTP server on the specified port.
                 f"python3 -m http.server {port} "
+
+                # Bind the server to the target host's IP address.
                 f"--bind 10.0.0.2 "
+
+                # Redirect standard output to a port-specific log file.
                 f">/tmp/cyb334-http-{port}.log "
+
+                # Redirect errors to the same log file, run the server
+                # in the background, and return its process ID (PID).
                 f"2>&1 & echo $!"
-            ).strip()
+
+            ).strip()  # Remove leading and trailing whitespace.
 
             try:
+                # Extract the process ID from the last line of the command output.
                 pid = int(pid_text.splitlines()[-1])
 
+                # Store the target host and PID for cleanup during shutdown.
                 servers.append((target_host, pid))
 
+                # Log the HTTP server startup and its assigned port.
                 LOGGER.info(
                     "Started HTTP server on port %s", port
                 )
 
             except (ValueError, IndexError):
+                # Handle missing or invalid process IDs without stopping the simulation.
                 LOGGER.warning(
                     "Could not capture PID for port %s", port
                 )
@@ -240,8 +240,10 @@ def main():
         # Execute agents sequentially until the time limit.
         while time.monotonic() < deadline:
 
+            # Increment the execution cycle counter.
             cycle += 1
 
+            # Log the beginning of the current execution cycle.
             LOGGER.info(
                 "Beginning execution cycle %s", cycle
             )
@@ -258,18 +260,27 @@ def main():
             else:
                 LOGGER.info("No new alerts to evaluate")
 
+                        # Log the completion of the current execution cycle.
             LOGGER.info(
                 "Execution cycle %s completed", cycle
             )
+
+            # Check whether all five testing scenarios have been executed.
             if len(attacker.tested_actions) >= 5:
+
+                # Display the final test coverage summary.
                 print("\n" + "=" * 60)
                 print("[TEST SUMMARY]")
                 print("Test Coverage: 5/5 (100%)")
                 print("All five testing scenarios have been completed.")
                 print("=" * 60 + "\n")
 
+                # Log the completion of all testing scenarios.
                 LOGGER.info("All five testing scenarios completed")
+
+                # Exit the execution loop once full test coverage is reached.
                 break
+            
             # Calculate the remaining simulation time.
             remaining = deadline - time.monotonic()
 
@@ -279,19 +290,22 @@ def main():
             # Wait before starting the next cycle.
             time.sleep(min(AGENT_INTERVAL, remaining))
 
+        # Log the total number of completed simulation cycles.
         LOGGER.info(
             "Simulation completed after %s cycles", cycle
         )
 
     except KeyboardInterrupt:
+        # Handle manual termination of the simulation using Ctrl+C.
         LOGGER.info("Keyboard interrupt received")
 
     except Exception:
+        # Log unexpected errors and their associated stack traces.
         LOGGER.exception("An error occurred during execution")
 
     finally:
+        # Begin the cleanup process regardless of how the simulation ended.
         LOGGER.info("Beginning lab shutdown")
-
         # Stop Snort before shutting down Mininet.
         if monitor is not None:
             try:
