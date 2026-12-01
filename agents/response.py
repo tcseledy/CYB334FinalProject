@@ -377,7 +377,8 @@ class ResponseAgent:
             "Do not recommend flushing rules or changing default policies. "
             "Return the recommended command and a brief explanation. "
             "The command will be displayed and logged, never executed. "
-            "IDS report: " + json.dumps(report, default=str)
+            "For ICMP Echo Request Detected incidents, always provide an ICMP-specific iptables command, even at LOW severity. Explain that blocking is optional for authorized tests. "
+            "IDS report: " + json.dumps({k: v for k, v in report.items() if k != "alerts"}, default=str)
         )
 
         try:
